@@ -7,12 +7,12 @@ A high-performance, local-first fitness ecosystem designed for runners. The syst
 ```
 ┌─────────────────┐    BLE/HealthKit    ┌─────────────────┐    PowerSync    ┌─────────────────┐
 │   UnaWatch      │ ◄─────────────────► │  Mobile App     │ ◄─────────────► │ Laravel Cloud   │
-│   (C++ Embedded) │                    │ (React Native)  │                │ (Backend)       │
-│                 │                    │                 │                │                 │
-│ • GPS Tracking  │                    │ • HealthKit     │                │ • AI Coaching   │
-│ • Heart Rate    │                    │ • Local SQLite  │                │ • FIT Parser    │
-│ • FIT Export    │                    │ • BLE Sync      │                │ • PostgreSQL    │
-└─────────────────┘                    └─────────────────┘                └─────────────────┘
+│   (C++ Embedded)│                     │ (React Native)  │                 │ (Backend)       │
+│                 │                     │                 │                 │                 │
+│ • GPS Tracking  │                     │ • HealthKit     │                 │ • AI Coaching   │
+│ • Heart Rate    │                     │ • Local SQLite  │                 │ • FIT Parser    │
+│ • FIT Export    │                     │ • BLE Sync      │                 │ • PostgreSQL    │
+└─────────────────┘                     └─────────────────┘                 └─────────────────┘
 ```
 
 ## Core Tech Stack
