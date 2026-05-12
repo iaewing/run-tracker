@@ -1,0 +1,266 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  NODE_VERSION: '18'
+  PHP_VERSION: '8.3'
+
+jobs:
+  # Mobile App Tests
+  mobile-tests:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/
+        
+    - name: Install dependencies
+      run: |
+        cd mobile
+        npm ci
+        
+    - name: Run linting
+      run: |
+        cd mobile
+        npm run lint
+        
+    - name: Run type checking
+      run: |
+        cd mobile
+        npm run type-check
+        
+    - name: Run tests
+      run: |
+        cd mobile
+        npm test -- --coverage --watchAll=false
+        
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: mobile/coverage/lcov.info
+        flags: mobile
+        name: mobile-coverage
+
+  # Backend Tests
+  backend-tests:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: run_tracker_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+          
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ env.PHP_VERSION }}
+        extensions: pdo, pdo_pgsql, pgsql, redis, bcmath, gd, zip
+        coverage: xdebug
+        
+    - name: Copy environment file
+      run: |
+        cd backend
+        cp .env.example .env
+        sed -i "s/DB_HOST=127.0.0.1/DB_HOST=127.0.0.1/" .env
+        sed -i "s/DB_DATABASE=run_tracker/DB_DATABASE=run_tracker_test/" .env
+        sed -i "s/DB_USERNAME=run_tracker_user/DB_USERNAME=postgres/" .env
+        sed -i "s/DB_PASSWORD=/DB_PASSWORD=postgres/" .env
+        
+    - name: Install dependencies
+      run: |
+        cd backend
+        composer install --no-progress --prefer-dist --optimize-autoloader
+        
+    - name: Generate application key
+      run: |
+        cd backend
+        php artisan key:generate
+        
+    - name: Run database migrations
+      run: |
+        cd backend
+        php artisan migrate --force
+        
+    - name: Run tests
+      run: |
+        cd backend
+        php artisan test --coverage --min=80
+        
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        file: backend/storage/logs/coverage.xml
+        flags: backend
+        name: backend-coverage
+
+  # Watch Firmware Build
+  watch-build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup ARM toolchain
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y gcc-arm-none-eabi
+        
+    - name: Build firmware
+      run: |
+        cd watch
+        make clean
+        make
+        
+    - name: Check binary size
+      run: |
+        cd watch
+        size=$(stat -c%s build/unawatch-app.bin)
+        max_size=262144  # 256KB flash
+        if [ $size -gt $max_size ]; then
+          echo "Binary too large: $size bytes (max: $max_size)"
+          exit 1
+        fi
+        echo "Binary size: $size bytes"
+        
+    - name: Upload firmware artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: watch-firmware
+        path: |
+          watch/build/*.bin
+          watch/build/*.hex
+          watch/build/*.elf
+
+  # Security Scanning
+  security-scan:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+        
+    - name: Upload Trivy scan results
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  # Build and Deploy (only on main branch)
+  deploy:
+    needs: [mobile-tests, backend-tests, watch-build, security-scan]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: mobile/
+        
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ env.PHP_VERSION }}
+        
+    - name: Build mobile app
+      run: |
+        cd mobile
+        npm ci
+        expo build:android --non-interactive
+        expo build:ios --non-interactive
+        
+    - name: Deploy backend
+      run: |
+        cd backend
+        composer install --no-dev --optimize-autoloader
+        ./vendor/bin/envoy run deploy
+        
+    - name: Deploy firmware OTA
+      run: |
+        cd watch
+        # Upload firmware to OTA update service
+        echo "Deploying firmware OTA update"
+        
+    - name: Notify deployment
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        channel: '#deployments'
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()
+
+  # Performance Testing
+  performance-test:
+    needs: deploy
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Run API performance tests
+      run: |
+        # Install k6 for load testing
+        sudo apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+        echo "deb https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+        sudo apt-get update
+        sudo apt-get install k6
+        
+        # Run performance tests
+        cd scripts/performance
+        k6 run api-load-test.js
+        
+    - name: Run mobile performance tests
+      run: |
+        # Run mobile app performance tests
+        cd mobile
+        npm run test:performance

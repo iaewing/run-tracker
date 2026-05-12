@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Run Tracker",
+    "slug": "run-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yourteam.runtracker",
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "This app needs access to health data to track your workouts and provide personalized coaching.",
+        "NSHealthUpdateUsageDescription": "This app needs permission to save workout data to HealthKit.",
+        "NSBluetoothAlwaysUsageDescription": "This app uses Bluetooth to sync with your running watch.",
+        "NSBluetoothPeripheralUsageDescription": "This app uses Bluetooth to connect to fitness devices."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "com.yourteam.runtracker",
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": true,
+          "useSQLCipher": false
+        }
+      ],
+      [
+        "expo-background-fetch",
+        {
+          "isBackgroundFetchEnabled": true
+        }
+      ],
+      [
+        "expo-task-manager",
+        {
+          "isTaskManagerEnabled": true
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id"
+      }
+    }
+  }
+}

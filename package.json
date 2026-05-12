@@ -1,0 +1,50 @@
+{
+  "name": "unified-run-tracker",
+  "version": "1.0.0",
+  "description": "Unified Run Tracker & AI Coach - A high-performance, local-first fitness ecosystem",
+  "private": true,
+  "workspaces": [
+    "mobile",
+    "shared"
+  ],
+  "scripts": {
+    "install:all": "npm install && npm run install:mobile && npm run install:backend",
+    "install:mobile": "cd mobile && npm install",
+    "install:backend": "cd backend && composer install",
+    "dev:mobile": "cd mobile && npm start",
+    "dev:backend": "cd backend && php artisan serve",
+    "dev:watch": "cd watch && make run-simulator",
+    "build:mobile": "cd mobile && expo build:android",
+    "build:backend": "cd backend && ./vendor/bin/envoy run deploy",
+    "test:mobile": "cd mobile && npm test",
+    "test:backend": "cd backend && php artisan test",
+    "lint": "npm run lint:mobile && npm run lint:backend",
+    "lint:mobile": "cd mobile && npm run lint",
+    "lint:backend": "cd backend && composer run lint",
+    "sync:schema": "node scripts/sync-schema.js",
+    "docs:serve": "cd docs && python -m http.server 8000"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "typescript": "^5.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/unified-run-tracker.git"
+  },
+  "author": "Your Team",
+  "license": "MIT",
+  "keywords": [
+    "running",
+    "fitness",
+    "react-native",
+    "laravel",
+    "embedded",
+    "healthkit",
+    "ai-coaching"
+  ]
+}
