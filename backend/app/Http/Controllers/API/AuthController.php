@@ -98,15 +98,45 @@ class AuthController extends Controller
 
     public function powerSyncToken(Request $request)
     {
+        $syncStates = $request->user()
+            ->syncStates()
+            ->get(['source', 'cursor', 'last_synced_at', 'status']);
+
         return response()->json([
             'user_id' => (string) $request->user()->id,
             'expires_at' => now()->addHour()->toISOString(),
             'configured' => filled(config('services.powersync.jwt_secret')),
+            'sync_states' => $syncStates,
+            'tables' => [
+                'workouts',
+                'health_metrics',
+                'athletes',
+                'devices',
+            ],
         ]);
     }
 
     public function powerSyncWebhook(Request $request)
     {
+        $validated = $request->validate([
+            'source' => 'sometimes|string|max:64',
+            'cursor' => 'sometimes|nullable|string',
+            'status' => 'sometimes|string|in:idle,syncing,synced,failed',
+            'error_message' => 'sometimes|nullable|string',
+            'metadata' => 'sometimes|nullable|array',
+        ]);
+
+        $request->user()->syncStates()->updateOrCreate(
+            ['source' => $validated['source'] ?? 'powersync'],
+            [
+                'cursor' => $validated['cursor'] ?? null,
+                'last_synced_at' => now(),
+                'status' => $validated['status'] ?? 'synced',
+                'error_message' => $validated['error_message'] ?? null,
+                'metadata' => $validated['metadata'] ?? null,
+            ],
+        );
+
         return response()->json([
             'status' => 'accepted',
         ], 202);

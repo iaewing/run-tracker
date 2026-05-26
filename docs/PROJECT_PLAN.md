@@ -31,11 +31,11 @@ A high-performance, local-first fitness ecosystem designed for runners. The syst
 
 ### Backend: Laravel Cloud API
 - [ ] Deploy base Laravel skeleton to Laravel Cloud
-- [ ] Implement RESTful API endpoints for mobile app
-- [ ] Set up authentication with Laravel Sanctum
+- [x] Implement RESTful API endpoints for mobile app
+- [x] Set up authentication with Laravel Sanctum
 - [ ] Implement FIT SDK Parser to handle `.fit` file uploads
-- [ ] Create database migrations and models (Workout, Athlete, Device, etc.)
-- [ ] Configure PowerSync authentication endpoints
+- [x] Create database migrations and models (Workout, Athlete, Device, HealthMetric, SyncState, etc.)
+- [x] Configure PowerSync authentication endpoints
 - [ ] Set up API rate limiting and caching
 - [ ] Implement comprehensive API documentation
 - [ ] Add API versioning strategy
@@ -123,18 +123,23 @@ A high-performance, local-first fitness ecosystem designed for runners. The syst
 - Project structure and configuration
 - Basic mobile app foundation with React Native/Expo
 - Backend API structure with Laravel Cloud (skeleton)
+- Backend Sanctum authentication and Phase 1 REST route surface
+- Backend HealthKit sample/workout ingestion tables and sync-state tracking
 - Embedded C++ application framework (skeleton)
 - Documentation and development guides
 - CI/CD pipeline setup
 
 ### 🚧 In Progress
-- None - all Phase 1 items are pending implementation
+- HealthKit provider integration in the mobile app
+- PowerSync service configuration and conflict-resolution rules
+- FIT upload parsing and processing pipeline
+- Backend API documentation, rate limiting, caching, and monitoring
 
 ### 📋 Next Steps
-1. Complete Phase 1 implementation
-2. Begin Phase 2 development
-3. Start hardware prototyping
-4. Set up testing infrastructure
+1. Implement mobile HealthKit read/write integration against the backend sync endpoints
+2. Configure real PowerSync service credentials, buckets, and conflict rules
+3. Add FIT upload validation and parser integration
+4. Add backend API documentation, rate limiting, caching, and monitoring
 
 ## Technical Architecture
 

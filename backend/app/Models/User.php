@@ -37,9 +37,19 @@ class User extends Authenticatable
         return $this->hasMany(Workout::class);
     }
 
+    public function healthMetrics(): HasMany
+    {
+        return $this->hasMany(HealthMetric::class);
+    }
+
     public function devices(): HasMany
     {
         return $this->hasMany(Device::class);
+    }
+
+    public function syncStates(): HasMany
+    {
+        return $this->hasMany(SyncState::class);
     }
 
     /**

@@ -9,6 +9,8 @@ class Workout extends Model
 {
     protected $fillable = [
         'user_id',
+        'source',
+        'external_id',
         'title',
         'sport_type',
         'start_time',
@@ -19,6 +21,7 @@ class Workout extends Model
         'max_heart_rate',
         'calories_burned',
         'notes',
+        'metadata',
     ];
 
     protected $casts = [
@@ -29,6 +32,7 @@ class Workout extends Model
         'avg_heart_rate' => 'integer',
         'max_heart_rate' => 'integer',
         'calories_burned' => 'integer',
+        'metadata' => 'array',
     ];
 
     public function user(): BelongsTo
