@@ -2,484 +2,235 @@
 
 ## Overview
 
-The Unified Run Tracker API provides endpoints for workout data management, AI coaching, device synchronization, and health data integration.
+The Unified Run Tracker API currently supports Phase 1 backend testing for authentication, workouts, athlete profile data, device registration, HealthKit ingestion, and sync-state reporting.
 
-## Base URL
+## Base URLs
 
-- **Development**: `http://localhost:8000/api`
-- **Production**: `https://your-laravel-cloud.app/api`
+- Development: `http://localhost:8000/api/v1`
+- Legacy compatibility: `http://localhost:8000/api`
+
+Prefer `/api/v1` for new clients.
 
 ## Authentication
 
-All protected endpoints require a Bearer token:
+Protected endpoints require a Laravel Sanctum bearer token:
 
-```
+```http
 Authorization: Bearer {token}
 ```
 
-### Get Token
+### Register
 
 ```http
-POST /api/auth/login
+POST /api/v1/auth/register
 Content-Type: application/json
 
 {
-  "email": "user@example.com",
-  "password": "password"
+  "name": "Test Runner",
+  "email": "runner@example.com",
+  "password": "password-secret",
+  "password_confirmation": "password-secret"
 }
 ```
 
-**Response**:
-```json
-{
-  "token": "1|abc123...",
-  "user": {
-    "id": 1,
-    "name": "John Doe",
-    "email": "user@example.com"
-  }
-}
-```
+### Login
 
-## Endpoints
-
-### Authentication
-
-#### Register User
 ```http
-POST /api/auth/register
+POST /api/v1/auth/login
 Content-Type: application/json
 
 {
-  "name": "John Doe",
-  "email": "user@example.com",
-  "password": "password",
-  "password_confirmation": "password"
+  "email": "runner@example.com",
+  "password": "password-secret"
 }
 ```
 
-#### Refresh Token
+### Authenticated User
+
 ```http
-POST /api/auth/refresh
+GET /api/v1/auth/user
 Authorization: Bearer {token}
 ```
 
-#### Logout
+### Refresh Token
+
 ```http
-POST /api/auth/logout
+POST /api/v1/auth/refresh
 Authorization: Bearer {token}
 ```
 
-#### Get Current User
+### Logout
+
 ```http
-GET /api/auth/user
+POST /api/v1/auth/logout
 Authorization: Bearer {token}
 ```
-
-### Workouts
-
-#### List Workouts
-```http
-GET /api/workouts
-Authorization: Bearer {token}
-```
-
-**Query Parameters**:
-- `page` (int) - Page number
-- `per_page` (int) - Items per page (max 100)
-- `sport_type` (string) - Filter by sport type
-- `start_date` (date) - Filter by start date
-- `end_date` (date) - Filter by end date
-
-**Response**:
-```json
-{
-  "data": [
-    {
-      "id": 1,
-      "title": "Morning Run",
-      "sport_type": "running",
-      "start_time": "2024-01-15T07:30:00Z",
-      "end_time": "2024-01-15T08:15:00Z",
-      "duration_seconds": 2700,
-      "distance_meters": 5000,
-      "avg_heart_rate": 145,
-      "max_heart_rate": 165,
-      "calories_burned": 320,
-      "duration_formatted": "45:00",
-      "distance_formatted": "3.11 mi",
-      "pace_formatted": "14:27"
-    }
-  ],
-  "meta": {
-    "current_page": 1,
-    "per_page": 15,
-    "total": 42
-  }
-}
-```
-
-#### Create Workout
-```http
-POST /api/workouts
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "title": "Evening Run",
-  "sport_type": "running",
-  "start_time": "2024-01-15T18:00:00Z",
-  "end_time": "2024-01-15T18:45:00Z",
-  "distance_meters": 5000,
-  "notes": "Felt good today"
-}
-```
-
-#### Get Workout Details
-```http
-GET /api/workouts/{id}
-Authorization: Bearer {token}
-```
-
-#### Update Workout
-```http
-PUT /api/workouts/{id}
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "title": "Updated Run Title",
-  "notes": "Updated notes"
-}
-```
-
-#### Delete Workout
-```http
-DELETE /api/workouts/{id}
-Authorization: Bearer {token}
-```
-
-#### Get Workout Laps
-```http
-GET /api/workouts/{id}/laps
-Authorization: Bearer {token}
-```
-
-#### Export Workout
-```http
-GET /api/workouts/{id}/export?format=fit
-Authorization: Bearer {token}
-```
-
-**Query Parameters**:
-- `format` (string) - Export format: `fit`, `gpx`, `tcx`, `json`
-
-#### Analyze Workout
-```http
-POST /api/workouts/{id}/analyze
-Authorization: Bearer {token}
-```
-
-**Response**:
-```json
-{
-  "analysis": {
-    "overall_score": 85,
-    "vo2_max_estimate": 45.2,
-    "training_stress_score": 67,
-    "recovery_time_hours": 24,
-    "heart_rate_zones": {
-      "zone1": {"min": 0.5, "max": 0.6, "time": 900},
-      "zone2": {"min": 0.6, "max": 0.7, "time": 1200},
-      "zone3": {"min": 0.7, "max": 0.8, "time": 600}
-    }
-  },
-  "insights": [
-    {
-      "type": "performance",
-      "content": "Your pace was very consistent throughout the workout.",
-      "confidence": 0.9,
-      "category": "positive"
-    }
-  ]
-}
-```
-
-### Files (FIT File Management)
-
-#### Upload FIT File
-```http
-POST /api/files/upload
-Authorization: Bearer {token}
-Content-Type: multipart/form-data
-
-file: [FIT file]
-device_id: 1
-```
-
-#### List Files
-```http
-GET /api/files
-Authorization: Bearer {token}
-```
-
-#### Get File Details
-```http
-GET /api/files/{id}
-Authorization: Bearer {token}
-```
-
-#### Download File
-```http
-GET /api/files/{id}/download
-Authorization: Bearer {token}
-```
-
-#### Process File
-```http
-POST /api/files/{id}/process
-Authorization: Bearer {token}
-```
-
-### HealthKit Integration
-
-#### Sync HealthKit Data
-```http
-POST /api/healthkit/sync
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "workouts": [
-    {
-      "uuid": "12345678-1234-1234-1234-123456789abc",
-      "type": "running",
-      "start_date": "2024-01-15T07:30:00Z",
-      "end_date": "2024-01-15T08:15:00Z",
-      "distance": 5000,
-      "energy_burned": 320
-    }
-  ]
-}
-```
-
-#### Get HealthKit Data
-```http
-GET /api/healthkit/data
-Authorization: Bearer {token}
-```
-
-**Query Parameters**:
-- `start_date` (date) - Start date filter
-- `end_date` (date) - End date filter
-- `type` (string) - Data type filter
-
-### AI Coaching
-
-#### Get Insights
-```http
-GET /api/coaching/insights
-Authorization: Bearer {token}
-```
-
-#### Analyze Performance
-```http
-POST /api/coaching/analyze
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "workout_ids": [1, 2, 3],
-  "analysis_type": "performance_trend"
-}
-```
-
-#### Get Recommendations
-```http
-GET /api/coaching/recommendations
-Authorization: Bearer {token}
-```
-
-**Response**:
-```json
-{
-  "recommendations": [
-    {
-      "type": "training",
-      "title": "Add Interval Training",
-      "description": "Include one interval session per week to improve speed",
-      "priority": "medium"
-    }
-  ],
-  "next_workout": {
-    "type": "easy_run",
-    "duration": "30-40 minutes",
-    "intensity": "conversational pace",
-    "purpose": "active recovery"
-  }
-}
-```
-
-#### Generate Training Plan
-```http
-POST /api/coaching/training-plan/generate
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "goals": [
-    {
-      "type": "5k_race",
-      "target_time": "25:00",
-      "date": "2024-03-15"
-    }
-  ],
-  "current_fitness": {
-    "recent_5k_time": "28:00",
-    "weekly_mileage": 15
-  }
-}
-```
-
-### Device Management
-
-#### List Devices
-```http
-GET /api/devices
-Authorization: Bearer {token}
-```
-
-#### Register Device
-```http
-POST /api/devices
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "name": "UnaWatch v1",
-  "type": "watch",
-  "serial_number": "UW123456789",
-  "firmware_version": "1.0.0"
-}
-```
-
-#### Sync Device
-```http
-POST /api/devices/{id}/sync
-Authorization: Bearer {token}
-```
-
-#### Get Device Status
-```http
-GET /api/devices/{id}/status
-Authorization: Bearer {token}
-```
-
-### PowerSync Authentication
-
-#### Get PowerSync Token
-```http
-GET /api/powersync/token
-Authorization: Bearer {token}
-```
-
-**Response**:
-```json
-{
-  "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
-  "endpoint": "https://your-laravel-cloud.app/powersync",
-  "expires_at": "2024-01-15T18:00:00Z"
-}
-```
-
-## Error Responses
-
-All endpoints return consistent error responses:
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "The given data was invalid.",
-    "details": {
-      "email": ["The email field is required."]
-    }
-  }
-}
-```
-
-### Common Error Codes
-
-- `UNAUTHORIZED` (401) - Invalid or missing authentication
-- `FORBIDDEN` (403) - Insufficient permissions
-- `NOT_FOUND` (404) - Resource not found
-- `VALIDATION_ERROR` (422) - Input validation failed
-- `RATE_LIMITED` (429) - Too many requests
-- `SERVER_ERROR` (500) - Internal server error
 
 ## Rate Limiting
 
-API endpoints are rate-limited to prevent abuse:
+API routes use the `api` rate limiter. Configure it with:
 
-- **Default**: 60 requests per minute per user
-- **File uploads**: 10 requests per minute per user
-- **AI coaching**: 20 requests per minute per user
-
-Rate limit headers are included in responses:
-
-```
-X-RateLimit-Limit: 60
-X-RateLimit-Remaining: 59
-X-RateLimit-Reset: 1642248000
+```env
+RATE_LIMITING_REQUESTS_PER_MINUTE=60
 ```
 
-## Webhooks
-
-### HealthKit Webhook
+## Discovery
 
 ```http
-POST /api/webhooks/healthkit
-Content-Type: application/json
-X-HealthKit-Signature: {signature}
+GET /api/v1/health
+GET /api/v1/docs
+```
 
+`/api/v1/docs` returns a machine-readable contract with endpoint categories, supported enum values, rate limit configuration, and example payloads.
+
+## Workouts
+
+```http
+GET /api/v1/workouts
+POST /api/v1/workouts
+GET /api/v1/workouts/{workout}
+PATCH /api/v1/workouts/{workout}
+DELETE /api/v1/workouts/{workout}
+```
+
+Create payload:
+
+```json
 {
-  "event": "workout.completed",
-  "data": {
-    "workout_uuid": "12345678-1234-1234-1234-123456789abc",
-    "user_id": "user123"
+  "title": "Morning Run",
+  "sport_type": "running",
+  "start_time": "2026-05-26T10:00:00Z",
+  "end_time": "2026-05-26T10:45:00Z",
+  "distance_meters": 8000,
+  "duration_seconds": 2700,
+  "avg_heart_rate": 145,
+  "max_heart_rate": 172,
+  "calories_burned": 520,
+  "notes": "Easy aerobic run"
+}
+```
+
+Supported `sport_type` values: `running`, `cycling`, `swimming`, `walking`.
+
+## Athletes
+
+```http
+GET /api/v1/athletes
+GET /api/v1/athletes/{athlete}
+PATCH /api/v1/athletes/{athlete}
+GET /api/v1/athletes/{athlete}/stats
+GET /api/v1/athletes/{athlete}/trends
+POST /api/v1/athletes/{athlete}/goals
+```
+
+User registration creates the initial athlete profile.
+
+## Devices
+
+```http
+GET /api/v1/devices
+POST /api/v1/devices
+GET /api/v1/devices/{device}
+PATCH /api/v1/devices/{device}
+DELETE /api/v1/devices/{device}
+POST /api/v1/devices/{device}/sync
+GET /api/v1/devices/{device}/status
+```
+
+Create payload:
+
+```json
+{
+  "name": "UnaWatch Dev Kit",
+  "type": "watch",
+  "serial_number": "UW-001",
+  "firmware_version": "0.1.0"
+}
+```
+
+Supported `type` values: `watch`, `phone`, `tablet`.
+
+## HealthKit
+
+```http
+POST /api/v1/healthkit/sync
+GET /api/v1/healthkit/data
+POST /api/v1/healthkit/webhook
+DELETE /api/v1/healthkit/clear
+```
+
+Sync payload:
+
+```json
+{
+  "cursor": "hk-cursor-1",
+  "samples": [
+    {
+      "external_id": "sample-heart-rate-1",
+      "type": "heart_rate",
+      "value": 150,
+      "unit": "count/min",
+      "measured_at": "2026-05-26T10:05:00Z"
+    }
+  ],
+  "workouts": [
+    {
+      "external_id": "healthkit-workout-1",
+      "title": "HealthKit Morning Run",
+      "sport_type": "running",
+      "start_time": "2026-05-26T10:00:00Z",
+      "end_time": "2026-05-26T10:45:00Z",
+      "distance_meters": 8000,
+      "duration_seconds": 2700,
+      "avg_heart_rate": 145,
+      "calories_burned": 520
+    }
+  ]
+}
+```
+
+Supported sample `type` values: `heart_rate`, `steps`, `active_energy`, `distance`, `vo2_max`, `resting_heart_rate`.
+
+Records with `external_id` are upserted per user and source, which lets mobile clients retry sync payloads safely.
+
+## PowerSync
+
+```http
+GET /api/v1/powersync/token
+POST /api/v1/powersync/webhook
+```
+
+Webhook payload:
+
+```json
+{
+  "source": "powersync",
+  "cursor": "ps-cursor-1",
+  "status": "synced",
+  "metadata": {
+    "bucket": "user-data"
   }
 }
 ```
 
-Webhook signatures are generated using HMAC-SHA256 with your webhook secret.
+Current sync tables reported by `/api/v1/powersync/token`: `workouts`, `health_metrics`, `athletes`, `devices`.
 
-## SDKs and Libraries
+## Files And Coaching
 
-### JavaScript/TypeScript
-```bash
-npm install @run-tracker/sdk
+The files and coaching endpoints are exposed for the Phase 1 route contract, but FIT parsing and AI analysis are still pending implementation.
+
+```http
+POST /api/v1/files/upload
+GET /api/v1/files
+GET /api/v1/files/{file}
+DELETE /api/v1/files/{file}
+GET /api/v1/files/{file}/download
+POST /api/v1/files/{file}/process
+
+GET /api/v1/coaching/insights
+POST /api/v1/coaching/analyze
+GET /api/v1/coaching/recommendations
+POST /api/v1/coaching/feedback
+GET /api/v1/coaching/training-plan
+POST /api/v1/coaching/training-plan/generate
 ```
-
-### Swift (iOS)
-```swift
-import RunTrackerSDK
-```
-
-### Kotlin (Android)
-```kotlin
-import com.runtracker.sdk
-```
-
-## Testing
-
-Use the sandbox environment for testing:
-
-- **Base URL**: `https://sandbox-api.run-tracker.com/api`
-- **Test cards**: Available for payment testing
-- **Mock data**: Pre-populated test accounts
-
-## Support
-
-- **Documentation**: https://docs.run-tracker.com
-- **API Status**: https://status.run-tracker.com
-- **Support**: api-support@run-tracker.com

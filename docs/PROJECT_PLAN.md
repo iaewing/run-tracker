@@ -36,9 +36,10 @@ A high-performance, local-first fitness ecosystem designed for runners. The syst
 - [ ] Implement FIT SDK Parser to handle `.fit` file uploads
 - [x] Create database migrations and models (Workout, Athlete, Device, HealthMetric, SyncState, etc.)
 - [x] Configure PowerSync authentication endpoints
-- [ ] Set up API rate limiting and caching
-- [ ] Implement comprehensive API documentation
-- [ ] Add API versioning strategy
+- [x] Set up API rate limiting
+- [ ] Set up API caching
+- [x] Implement comprehensive API documentation
+- [x] Add API versioning strategy
 - [ ] Set up monitoring and logging for API endpoints
 
 #### Key API Endpoints for Mobile App:
@@ -125,6 +126,7 @@ A high-performance, local-first fitness ecosystem designed for runners. The syst
 - Backend API structure with Laravel Cloud (skeleton)
 - Backend Sanctum authentication and Phase 1 REST route surface
 - Backend HealthKit sample/workout ingestion tables and sync-state tracking
+- Backend API v1 route aliases, request throttling, and machine-readable API docs
 - Embedded C++ application framework (skeleton)
 - Documentation and development guides
 - CI/CD pipeline setup
@@ -133,13 +135,13 @@ A high-performance, local-first fitness ecosystem designed for runners. The syst
 - HealthKit provider integration in the mobile app
 - PowerSync service configuration and conflict-resolution rules
 - FIT upload parsing and processing pipeline
-- Backend API documentation, rate limiting, caching, and monitoring
+- Backend API caching, monitoring, and logging
 
 ### 📋 Next Steps
 1. Implement mobile HealthKit read/write integration against the backend sync endpoints
 2. Configure real PowerSync service credentials, buckets, and conflict rules
 3. Add FIT upload validation and parser integration
-4. Add backend API documentation, rate limiting, caching, and monitoring
+4. Add backend API caching, monitoring, and logging
 
 ## Technical Architecture
 
